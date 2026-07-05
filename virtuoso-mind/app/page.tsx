@@ -112,9 +112,7 @@ useEffect(() => {
 <section className="flex flex-col md:flex-row items-center justify-between py-20">
   <div className="max-w-xl">
     <h1 className="text-5xl md:text-6xl font-bold leading-tight mb-6">
-  Build Smarter Businesses.
-  <br />
-  Communicate Better Brands.
+  Simply Smart Solutions.
 </h1>
     <p className="text-gray-400 mb-6 text-lg">
   Virtuoso Mind helps businesses grow with structured strategy, branding, and communication — all in one place.
