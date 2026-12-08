@@ -1,4 +1,7 @@
 import CursorGlow from "@/components/CursorGlow";
+import SmoothScroll from "@/components/SmoothScroll";
+import ScrollProgress from "@/components/ScrollProgress";
+import ParallaxBackground from "@/components/ParallaxBackground";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Services from "@/components/Services";
@@ -11,11 +14,11 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen bg-[#0B0F1A] p-6 text-white">
+    <main className="relative isolate min-h-screen bg-[#0B0F1A] p-6 text-white">
+      <SmoothScroll />
+      <ScrollProgress />
+      <ParallaxBackground />
       <CursorGlow />
-
-      {/* Glow background */}
-      <div className="absolute left-0 top-0 -z-10 h-[500px] w-full bg-gradient-to-r from-purple-500/10 to-blue-500/10 blur-3xl" />
 
       <Navbar />
       <Hero />
