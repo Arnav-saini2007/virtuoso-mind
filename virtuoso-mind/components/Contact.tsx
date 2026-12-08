@@ -2,15 +2,41 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { Loader2 } from "lucide-react";
+import { apiPost, ApiError } from "@/lib/api";
 
 export default function Contact() {
+  const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Phase 1: placeholder handler. Phase 2 will send this to the backend.
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitted(true);
-    e.currentTarget.reset();
+    if (loading) return;
+
+    // Grab the form now: currentTarget is null after the await below.
+    const form = e.currentTarget;
+    const data = new FormData(form);
+
+    setLoading(true);
+    setError(null);
+    setSubmitted(false);
+
+    try {
+      await apiPost("/api/contact", {
+        name: data.get("name"),
+        email: data.get("email"),
+        message: data.get("message"),
+      });
+      setSubmitted(true);
+      form.reset();
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Something went wrong."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const inputClass =
@@ -37,6 +63,7 @@ export default function Contact() {
           name="name"
           placeholder="Your Name"
           required
+          maxLength={100}
           className={inputClass}
         />
         <input
@@ -44,6 +71,7 @@ export default function Contact() {
           name="email"
           placeholder="Your Email"
           required
+          maxLength={254}
           className={inputClass}
         />
         <textarea
@@ -51,19 +79,34 @@ export default function Contact() {
           placeholder="Tell us about your business..."
           rows={4}
           required
+          maxLength={2000}
           className={inputClass}
         />
 
         <button
           type="submit"
-          className="w-full rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 py-3"
+          disabled={loading}
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 py-3 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Send Message
+          {loading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              Sending...
+            </>
+          ) : (
+            "Send Message"
+          )}
         </button>
 
         {submitted && (
           <p role="status" className="text-center text-green-400">
             Thanks! We’ll get back to you soon.
+          </p>
+        )}
+
+        {error && (
+          <p role="alert" className="text-center text-red-400">
+            {error}
           </p>
         )}
       </form>

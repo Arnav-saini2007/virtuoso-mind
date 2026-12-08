@@ -2,12 +2,30 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { Loader2 } from "lucide-react";
 import { services, BASE_DAYS } from "@/lib/data";
+import { apiPost, ApiError } from "@/lib/api";
+import { scrollToSection } from "@/lib/scrollToSection";
+
+type QuoteResponse = {
+  success: boolean;
+  data: {
+    reference: string;
+    services: string[];
+    totalPrice: number;
+    totalDays: number;
+  };
+};
 
 export default function Builder() {
   const [selectedNames, setSelectedNames] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [quote, setQuote] = useState<QuoteResponse["data"] | null>(null);
 
   const toggleService = (name: string) => {
+    setQuote(null);
+    setError(null);
     setSelectedNames((prev) =>
       prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]
     );
@@ -16,6 +34,26 @@ export default function Builder() {
   const selected = services.filter((s) => selectedNames.includes(s.name));
   const totalPrice = selected.reduce((sum, s) => sum + s.price, 0);
   const totalDays = selected.reduce((sum, s) => sum + s.days, BASE_DAYS);
+
+  const handleProceed = async () => {
+    if (loading || selected.length === 0) return;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await apiPost<QuoteResponse>("/api/quote", {
+        services: selectedNames,
+      });
+      setQuote(res.data);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Something went wrong."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <motion.section
@@ -43,14 +81,16 @@ export default function Builder() {
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => toggleService(service.name)}
-                className={`mb-4 flex w-full cursor-pointer items-center justify-between rounded-lg border p-4 text-left transition ${
+                className={`mb-4 flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border p-4 text-left transition ${
                   isSelected
                     ? "border-purple-500 bg-purple-500/10"
                     : "border-gray-700 bg-[#121826]"
                 }`}
               >
                 <span>{service.name}</span>
-                <span>₹{service.price.toLocaleString("en-IN")}</span>
+                <span className="shrink-0">
+                  ₹{service.price.toLocaleString("en-IN")}
+                </span>
               </button>
             );
           })}
@@ -64,9 +104,11 @@ export default function Builder() {
             <p className="text-gray-400">No services selected</p>
           ) : (
             selected.map((s) => (
-              <div key={s.name} className="mb-2 flex justify-between">
+              <div key={s.name} className="mb-2 flex justify-between gap-3">
                 <span>{s.name}</span>
-                <span>₹{s.price.toLocaleString("en-IN")}</span>
+                <span className="shrink-0">
+                  ₹{s.price.toLocaleString("en-IN")}
+                </span>
               </div>
             ))
           )}
@@ -82,11 +124,48 @@ export default function Builder() {
 
           <button
             type="button"
-            disabled={selected.length === 0}
-            className="mt-6 w-full rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 py-3 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={handleProceed}
+            disabled={selected.length === 0 || loading || quote !== null}
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 py-3 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Proceed
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                Sending...
+              </>
+            ) : (
+              "Proceed"
+            )}
           </button>
+
+          {error && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300"
+            >
+              {error}
+            </p>
+          )}
+
+          {quote && (
+            <div
+              aria-live="polite"
+              className="mt-4 rounded-lg border border-green-500/40 bg-green-500/10 p-4 text-sm text-green-300"
+            >
+              <p className="font-semibold">Quote saved. Ref: {quote.reference}</p>
+              <p className="mt-1">
+                ₹{quote.totalPrice.toLocaleString("en-IN")} • {quote.totalDays}{" "}
+                days
+              </p>
+              <button
+                type="button"
+                onClick={() => scrollToSection("contact")}
+                className="mt-3 underline hover:text-green-200"
+              >
+                Contact us to confirm
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </motion.section>

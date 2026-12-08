@@ -1,5 +1,5 @@
 import express from "express";
-import { getAIRecommendation } from "../services/aiService.js";
+import { getAIRecommendation, AIServiceError } from "../services/aiService.js";
 import { decidePlan } from "../utils/planLogic.js";
 
 const router = express.Router();
@@ -56,6 +56,16 @@ router.post("/", async (req, res) => {
     });
   } catch (err) {
     console.error(err);
+
+    // Free-tier quota hit or model overloaded: tell the user to retry.
+    if (err instanceof AIServiceError && [429, 503, 504].includes(err.status)) {
+      return res.status(503).json({
+        success: false,
+        error:
+          "The AI advisor is busy right now. Please try again in a minute.",
+      });
+    }
+
     res.status(500).json({ success: false, error: "Something went wrong" });
   }
 });

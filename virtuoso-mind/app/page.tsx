@@ -3,6 +3,7 @@ import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Services from "@/components/Services";
 import Pricing from "@/components/Pricing";
+import Recommend from "@/components/Recommend";
 import Builder from "@/components/Builder";
 import Cta from "@/components/Cta";
 import Contact from "@/components/Contact";
@@ -20,6 +21,7 @@ export default function Home() {
       <Hero />
       <Services />
       <Pricing />
+      <Recommend />
       <Builder />
       <Cta />
       <Contact />
